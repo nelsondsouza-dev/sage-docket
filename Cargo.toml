@@ -5,9 +5,8 @@ edition = "2021"
 license = "Apache-2.0"
 authors = ["Nelson D'Souza"]
 repository = "https://github.com/nelsondsouza-dev/sage-docket"
-homepage = "https://github.com/nelsondsouza-dev/sage-docket"
 readme = "README.md"
-description = "Docket work tracker: tickets, projects, queues, sprints, and field-level doors (ADR-0053)"
+description = "Docket work tracker: tickets, projects, queues, sprints, and field-level doors"
 
 [lib]
 name = "sage_docket"
@@ -22,15 +21,14 @@ anyhow = "1.0"
 axum = { version = "0.8", features = ["json"] }
 chrono = { version = "0.4.31", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "env"] }
-dirs = "6.0"
+dirs = "7.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "stream", "query"] }
-rusqlite = "0.42"
+rusqlite = "0.44"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-sha2 = "0.10"
+sha2 = "0.11"
 thiserror = "2.0"
 tokio = { version = "1.0", features = ["full"] }
-tower-http = { version = "0.6", features = ["trace"] }
 tracing = "0.1"
 
 [dev-dependencies]
