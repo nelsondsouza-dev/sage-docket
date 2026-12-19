@@ -28,6 +28,7 @@ cargo build
 TMP_DIR=$(mktemp -d)
 ./target/debug/docket serve --bind 127.0.0.1:4296 --db "$TMP_DIR/docket.db" &
 SERVER_PID=$!
+until curl -sf http://127.0.0.1:4296/health >/dev/null 2>&1; do sleep 0.1; done
 curl -sS http://127.0.0.1:4296/health
 curl -sS http://127.0.0.1:4296/api/docket/v1/ops
 kill "$SERVER_PID" && wait "$SERVER_PID" 2>/dev/null || true
