@@ -1,6 +1,6 @@
 # CLI and HTTP API reference
 
-This page is the canonical lookup for the `docket` command, the HTTP API, the operation catalogue, data shapes, the ticket state machine, door checks, events, storage, and limits. Behavior is described as implemented in `src/`.
+Canonical specification for command-line flags, wire routes, JSON payloads, transition edges, and storage constraints implemented in `src/`.
 
 ## 1. Conventions
 
@@ -420,7 +420,7 @@ State is serialized with a `state` tag and snake_case variant names:
 | claim from `ready` | lease valid | `epoch = last_epoch + 1`, `until = now + lease_ms`, `badge_stream_seq = stream_seq` |
 | claim own live claim | holder and `until > now` | same epoch, new `until`, `badge_stream_seq = max(old, stream_seq)` |
 | claim lapsed claim | `until <= now` | `epoch + 1`, new holder/until/stream_seq |
-| claim foreign live claim | — | conflict |
+| claim foreign live claim | none | conflict |
 | renew | holder, optional epoch match, live | new `until`, same epoch and stream_seq |
 | release | holder, optional epoch match, live | `ready { last_epoch = claim.epoch }` |
 | submit | holder, optional epoch match, live | `review { submitter = holder, epoch }` |
@@ -660,8 +660,8 @@ State-changing operations append events. Observed kinds:
 ## 12. Tests and checks
 
 ```sh
-CARGO_BUILD_JOBS=1 cargo test --offline -- --test-threads=1
-CARGO_BUILD_JOBS=1 cargo clippy --offline --all-targets -- -D warnings
+CARGO_BUILD_JOBS=1 cargo test -- --test-threads=1
+CARGO_BUILD_JOBS=1 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 

@@ -1,18 +1,13 @@
 # Tutorials
 
-Tutorials are learning-oriented. They take you through a complete, repeatable path from a clean state. They do not survey alternatives or explain design decisions; use [Explanation](../explanation/index.md) for that.
+Tutorials guide you step by step from a clean workspace to working software. Every command is verified against the compiled `docket` and `badge` binaries on loopback addresses.
 
-## Available tutorials
+| Tutorial | Outcome |
+| --- | --- |
+| [Learn sage-docket](learn-sage-docket.md) | Start `badge` and `docket`, create a project, file dependent tickets, claim and submit work, and accept it to unblock downstream work |
 
-| Tutorial | What you will do | Time |
-| --- | --- | --- |
-| [Learn sage-docket](learn-sage-docket.md) | Build the binary, inspect the operation table, start a server, check its health, and run the unit and end-to-end suites | 15–25 minutes |
+## Prerequisites
 
-## Before you begin
-
-- A Rust toolchain compatible with edition 2021.
-- The repository checked out locally.
-- A writable temporary directory.
-- For the end-to-end suite, the real `badge` binary from the `sage-badge` project, available at `SAGE_BADGE_BIN` or at the default path used by the tests.
-
-The tutorial uses only local loopback addresses. It does not require a production badge office.
+- Built `docket` binary (`cargo build` in `sage-docket`, or `target/debug/docket`).
+- Built `badge` binary from `sage-badge` on `PATH` or referenced by path.
+- `python3` with `cryptography`, plus `curl`.

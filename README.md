@@ -1,90 +1,59 @@
 # sage-docket
 
-`sage-docket` is the standalone **Docket** work-tracker service described by ADR-0053. It tracks projects, tickets, dependencies, relations, sprints, queues, and an append-only ticket event log. The binary is `docket`; the library is `sage_docket`.
-
-Every operation is authenticated against `sage-badge` (ADR-0054) **before** its payload is parsed, so the service fails closed when the badge office is unavailable. Authorization is field-level: eight rights (`read`, `file`, `describe`, `decide`, `plan`, `claim`, `review`, `administer`) can be scoped to projects, claim doors can bound live work with `max_live`, and a guest wall keeps `Visitor` badges out of in-house projects. A badge-stream consumer revokes claims on suspension, retirement, or claim-door revocation, freeing only claims recorded before the event.
+`sage-docket` is a local-first work tracker (`docket` binary, `sage_docket` library) for projects, tickets, dependencies, sprints, queues, and append-only ticket history. Every operation authenticates against `sage-badge` before parsing payloads, enforces field-level authorization doors, and stores state in SQLite WAL.
 
 ## Architecture
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Berkeley Mono, JetBrains Mono, IBM Plex Mono, ui-monospace, Consolas, monospace", "primaryColor": "#fafaf7", "primaryTextColor": "#1a1a1a", "primaryBorderColor": "#1a1a1a", "lineColor": "#3a3a3a", "secondaryColor": "#efefe7", "tertiaryColor": "#e2e2da"}}}%%
 flowchart LR
-    CLI["docket CLI"] --> SERVER["axum server"]
-    MCP["MCP stdio"] --> SERVER
-    SERVER --> OPS["doors + 34 ops"]
-    OPS --> DB["SQLite WAL"]
-    SERVER --> BADGE["BadgeClient"]
-    BADGE --> OFFICE["sage-badge"]
-    POLL["stream poller"] --> BADGE
-    POLL --> DB
+    CLI[docket CLI] --> Server[Axum HTTP server]
+    MCP[MCP stdio] --> Server
+    Server --> Ops[Doors and 34 ops]
+    Ops --> DB[(SQLite WAL)]
+    Server --> BadgeClient[BadgeClient]
+    BadgeClient --> BadgeOffice[sage-badge]
+    Poller[Stream poller] --> BadgeClient
+    Poller --> DB
 ```
 
-- **One operation table, three transports.** HTTP (`POST /api/docket/v1/ops/{name}`), CLI (`docket op <name>`), and MCP share `ops::dispatch`.
-- **Fenced claims.** Claims carry an epoch, a lease (`60_000..=86_400_000` ms), and a badge-stream sequence. Stale epochs are rejected; lapsed claims are taken over with `epoch + 1`.
-- **Atomic cascades.** Review acceptance unblocks dependents in the same transaction; promoting a parent promotes backlog children; closing a sprint clears open assignments and emits one event per ticket.
-- **Durable and replay-safe.** SQLite WAL with `STRICT` tables, FTS5 search, and idempotency receipts keyed by operation, actor, and payload hash.
-- **Bounded.** 1 MiB request bodies, 32 KiB JSON output, pages of 50 (max 200), titles of 200 bytes, descriptions/plans of 16 KiB.
+All three interfaces (`docket op`, `POST /api/docket/v1/ops/{name}`, and `docket mcp`) share one dispatcher (`OP_SPECS`). Claims carry a monotonic fencing `epoch` and a time-bounded `lease_ms`, and accepting a ticket in `review` resolves blocking dependencies inside the same database transaction.
 
 ## Quick start
 
-Build and inspect the canonical operation table:
+Build the `docket` binary, list the 34 operations, start a local server in a clean temporary directory, and query `/health` and `/api/docket/v1/ops`:
 
 ```sh
-cargo build --offline
-cargo run --offline --quiet -- ops
-```
-
-Start the server with a fresh database:
-
-```sh
-cargo run --offline --quiet -- serve \
-  --bind 127.0.0.1:4296 \
-  --db /tmp/sage-docket/docket.db
-```
-
-Check health and the operation catalogue (both unauthenticated):
-
-```sh
+cargo build
+./target/debug/docket ops
+TMP_DIR=$(mktemp -d)
+./target/debug/docket serve --bind 127.0.0.1:4296 --db "$TMP_DIR/docket.db" &
+SERVER_PID=$!
 curl -sS http://127.0.0.1:4296/health
 curl -sS http://127.0.0.1:4296/api/docket/v1/ops
+kill "$SERVER_PID" && wait "$SERVER_PID" 2>/dev/null || true
+rm -rf "$TMP_DIR"
 ```
 
-Authenticated calls need a live badge session:
-
-```sh
-export SAGE_DOCKET_URL=http://127.0.0.1:4296
-export SAGE_BADGE_URL=http://127.0.0.1:4295
-export SAGE_DOCKET_SESSION_FILE=/path/to/session-file
-
-docket op ticket-file --json '{"project":"AP","title":"First ticket","commit":false}'
-```
-
-The examples assume `docket` is on `PATH`. After `cargo build`, the binary is at `target/debug/docket`; add that directory to `PATH` or run operations as `cargo run --offline --quiet -- op ...`.
-
-Run the verified test suites:
-
-```sh
-CARGO_BUILD_JOBS=1 cargo test --offline -- --test-threads=1
-CARGO_BUILD_JOBS=1 cargo clippy --offline --all-targets -- -D warnings
-cargo fmt --check
-```
-
-This revision passes 133 library unit tests and 5 end-to-end tests against the real `badge` binary. The end-to-end suite reads `SAGE_BADGE_BIN`; when unset it resolves `badge` from `PATH`.
+Authenticated calls require a live `sage-badge` server and session file; [Learn sage-docket](docs/tutorials/learn-sage-docket.md) walks through the full ticket lifecycle against both binaries.
 
 ## Docs
 
-- [Documentation home](docs/index.md) — the four Diátaxis quadrants.
-- [Knowledge map directory](docs/knowledge-map/) — the end-to-end summary and the four-view knowledge map.
-- [End-to-end summary](docs/knowledge-map/sage-docket-summary.md) — architecture, flows, contracts, operations, audit findings.
-- [Knowledge map](docs/knowledge-map/sage-docket-knowledge-map.md) — factual, procedural, and conceptual views.
-- [Learn sage-docket](docs/tutorials/learn-sage-docket.md) — a repeatable clean-state tutorial.
-- [CLI and HTTP API reference](docs/reference/cli-and-http-api.md) — exact routes, payloads, state machine, limits.
-- [Architecture and invariants](docs/explanation/architecture-and-invariants.md) — design rationale and tradeoffs.
+- [Documentation home](docs/index.md): overview of all four documentation sections.
+- [Tutorials](docs/tutorials/index.md): repeatable hands-on walkthroughs starting from [Learn sage-docket](docs/tutorials/learn-sage-docket.md).
+- [How-to guides](docs/how-to/index.md): task recipes for [tickets and queues](docs/how-to/how-to-manage-tickets-and-queues.md) and [badge doors](docs/how-to/how-to-enforce-badge-doors.md).
+- [Reference](docs/reference/index.md): authoritative CLI, HTTP, operation, state machine, and storage lookup in [CLI and HTTP API reference](docs/reference/cli-and-http-api.md).
+- [Explanation](docs/explanation/index.md): design decisions, fencing semantics, and local-first boundaries in [Architecture and design](docs/explanation/architecture-and-design.md).
 
-The behavioral contract is in [`SPEC.md`](SPEC.md). The crate declares `unsafe_code = "forbid"` and `unwrap_used = "deny"`; the library uses `thiserror`, while the CLI and MCP layers use `anyhow`.
+## Development and review
 
-## License & Attribution
+Run the local CI script before opening a pull request:
 
-Licensed under the [Apache License, Version 2.0](LICENSE) with mandatory
-attribution preserved in [`NOTICE`](NOTICE) — Copyright 2026 Nelson D'Souza
-(Dsouza Data Labs).
+```sh
+./scripts/ci.sh
+```
+
+GitHub Actions is disabled to avoid cloud CI costs; contributors run `./scripts/ci.sh` locally instead. Pull requests require review from the repository owner listed in [CODEOWNERS](.github/CODEOWNERS) (`@nelsondsouza-dev`).
+
+## License and attribution
+
+Licensed under the [Apache License, Version 2.0](LICENSE) with attribution preserved in [`NOTICE`](NOTICE) (Copyright 2026 Nelson D'Souza, Dsouza Data Labs).

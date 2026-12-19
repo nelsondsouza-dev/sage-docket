@@ -1,6 +1,6 @@
 # How to manage tickets and queues
 
-Use this guide to run tickets from filing to completion, or to sequence work across projects and sprints. Every command is `docket op <name> --json '<payload>'`. The CLI sends the request to the docket HTTP server with your session bearer token. Responses are pretty-printed JSON.
+This guide shows you how to drive daily work from initial entry through acceptance using `docket op <name> --json '<payload>'`. The CLI sends each request to the HTTP server with your bearer secret and prints pretty-printed JSON.
 
 Examples assume:
 

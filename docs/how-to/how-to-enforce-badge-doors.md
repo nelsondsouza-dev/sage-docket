@@ -1,6 +1,6 @@
 # How to enforce badge doors
 
-Use this guide to control who may do what in docket. Docket never issues badges and never stores users or passwords. The badge office (`sage-badge`) authenticates the bearer secret and returns the caller identity plus docket doors. Docket then enforces those doors on every operation.
+This guide shows you how to configure authentication credentials, field permissions, and access revocation for callers. Docket delegates identity storage to `sage-badge`, verifying each bearer secret and applying the returned rights on every request.
 
 ## 1. Understand the check order
 
@@ -78,7 +78,7 @@ Grant the narrowest project scope that covers the work. Example badge-office doo
 { "service": "docket", "right": "claim", "scope": "all", "max_live": 2 }
 ```
 
-A project-scoped `plan` grant on `AP` opens `ticket-plan` for `AP-1` and refuses `ZZ-1` with `door_closed` naming `docket:plan`. An unscoped check (project creation, stream) accepts any grant with the right regardless of scope; the per-project filters applied afterwards still hide tickets the caller may not read — except for the event stream, which is a global feed gated only by that unscoped check.
+A project-scoped `plan` grant on `AP` opens `ticket-plan` for `AP-1` and refuses `ZZ-1` with `door_closed` naming `docket:plan`. An unscoped check (project creation, stream) accepts any grant with the right regardless of scope; the per-project filters applied afterwards still hide tickets the caller may not read, except for the event stream, which is a global feed gated only by that unscoped check.
 
 `Owner` and `Chief` badges implicitly hold every right on every project, with no scope and no claim limit. Other kinds (`manager`, `member`, `session`, `worker`, `reviewer`, `visitor`) receive no implicit rights.
 
@@ -94,7 +94,7 @@ The bound counts the badge's live claims (`claim_until > now`) at claim time. Re
 
 With the grant above, a worker may hold one live AP claim; a second claim is refused until the first is released, submitted, expired, or revoked.
 
-Separately, an assigned ticket may be claimed only by its assignee, unless the caller is `Owner`. A `Chief` claiming someone else's assigned ticket is refused — the assignee bypass is `Owner`-only even though `Chief` holds every right.
+Separately, an assigned ticket may be claimed only by its assignee, unless the caller is `Owner`. A `Chief` claiming someone else's assigned ticket is refused, because the assignee bypass is `Owner`-only even though `Chief` holds every right.
 
 ## 6. Apply the guest wall
 
