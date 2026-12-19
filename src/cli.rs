@@ -1,4 +1,4 @@
-//! `docket` command-line interface (ADR-0053).
+//! `docket` command-line interface.
 //!
 //! The CLI is a thin transport adapter over the same operation table used by
 //! HTTP and MCP. `docket op <name>` (and the external-subcommand fallback
@@ -25,7 +25,7 @@ const DEFAULT_BADGE_URL: &str = "http://127.0.0.1:4295";
 #[derive(Debug, Parser)]
 #[command(
     name = "docket",
-    about = "Sage Docket work tracker CLI (ADR-0053)",
+    about = "Sage Docket work tracker CLI",
     version,
     subcommand_required = true
 )]
