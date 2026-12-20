@@ -29,15 +29,13 @@ brew install sage-docket
 
 **Prebuilt binaries:** Download the archive for your platform and verify it with `SHA256SUMS.txt` on the [GitHub Releases](https://github.com/nelsondsouza-dev/sage-docket/releases) page.
 
-**Cargo:**
+**Cargo ([crates.io](https://crates.io/crates/sage-docket)):**
 
 ```sh
 cargo binstall sage-docket
-# or build from source:
-cargo install --git https://github.com/nelsondsouza-dev/sage-docket sage-docket
+# or build from crates.io:
+cargo install sage-docket
 ```
-
-(Once published on crates.io, `cargo install sage-docket` will also work.)
 
 ## Quick start
 
