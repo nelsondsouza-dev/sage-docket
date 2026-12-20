@@ -18,6 +18,27 @@ flowchart LR
 
 All three interfaces (`docket op`, `POST /api/docket/v1/ops/{name}`, and `docket mcp`) share one dispatcher (`OP_SPECS`). Claims carry a monotonic fencing `epoch` and a time-bounded `lease_ms`, and accepting a ticket in `review` resolves blocking dependencies inside the same database transaction.
 
+## Install
+
+**Homebrew (macOS Apple Silicon & Linux):**
+
+```sh
+brew tap nelsondsouza-dev/tap
+brew install sage-docket
+```
+
+**Prebuilt binaries:** Download the archive for your platform and verify it with `SHA256SUMS.txt` on the [GitHub Releases](https://github.com/nelsondsouza-dev/sage-docket/releases) page.
+
+**Cargo:**
+
+```sh
+cargo binstall sage-docket
+# or build from source:
+cargo install --git https://github.com/nelsondsouza-dev/sage-docket sage-docket
+```
+
+(Once published on crates.io, `cargo install sage-docket` will also work.)
+
 ## Quick start
 
 Build the `docket` binary, list the 34 operations, start a local server in a clean temporary directory, and query `/health` and `/api/docket/v1/ops`:
