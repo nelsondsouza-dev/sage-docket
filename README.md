@@ -2,6 +2,8 @@
 
 `sage-docket` is a local-first work tracker (`docket` binary, `sage_docket` library) for projects, tickets, dependencies, sprints, queues, and append-only ticket history. Every operation authenticates against `sage-badge` before parsing payloads, enforces field-level authorization doors, and stores state in SQLite WAL.
 
+This is one of the tools I built for Sage, my personal assistant. [How Sage works](https://www.nelsondsouza.dev/work/sage).
+
 ## Architecture
 
 ```mermaid
